@@ -1,0 +1,163 @@
+name: Heptabase schema and runtime monitor
+
+on:
+  schedule:
+    # Every six hours, at minute 17 (UTC).
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+env:
+  HEPTABASE_APP_URL: https://app.heptabase.com/
+  HEPTABASE_WHITEBOARD_UUID: 946f23a3-75ef-48e3-8e7b-35c2376f2559
+  # Set the BLOG_URL repository variable if the Vercel/custom domain changes.
+  BLOG_URL: ${{ vars.BLOG_URL || 'https://heptabase-blog-git-main-yuku-huangs-projects.vercel.app/' }}
+
+jobs:
+  schema_guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Resolve and apply schema header
+        id: guard
+        run: node scripts/heptabase_schema_guard.mjs --apply
+
+      - name: Open or reuse schema update PR
+        if: steps.guard.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SCHEMA_VERSION: ${{ steps.guard.outputs.schema_version }}
+        run: |
+          set -euo pipefail
+          branch="bot/heptabase-schema-${SCHEMA_VERSION}"
+          existing_pr="$(gh pr list --base main --head "${branch}" --state open --json number --jq '.[0].number')"
+          if [[ -n "${existing_pr}" ]]; then
+            echo "Schema PR #${existing_pr} is already open."
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "${branch}"
+          git add src/config.js api/heptabase.js src/constantFunction.js scripts/heptabase_schema_guard.mjs
+          git commit -m "fix(blog): follow Heptabase schema ${SCHEMA_VERSION}"
+          git push origin "${branch}"
+          gh pr create \
+            --base main \
+            --head "${branch}" \
+            --title "fix(blog): follow Heptabase schema ${SCHEMA_VERSION}" \
+            --body "Automated schema guard update. The live Heptabase bundle and public API accepted schema ${SCHEMA_VERSION}; only schema header fallbacks were changed."
+
+  deployed_health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check deployed Vercel page and API
+        run: node scripts/heptabase_schema_guard.mjs --deployed
+
+  alert:
+    if: ${{ always() && (needs.schema_guard.result == 'failure' || needs.deployed_health.result == 'failure') }}
+    needs:
+      - schema_guard
+      - deployed_health
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open or update monitor issue
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const title = '[monitor] Heptabase blog health check failed'
+            const body = [
+              'The scheduled Heptabase monitor detected an anomaly.',
+              '',
+              `Schema guard: ${context.payload.workflow_run ? 'see workflow log' : 'see job log'}`,
+              `Workflow run: https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              '',
+              'The guard only auto-updates schema header files and opens a PR. It does not modify article content or delete data.',
+            ].join('\n')
+
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            })
+            const issue = issues.find(item => item.title === title)
+            if (issue) {
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                body,
+              })
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+              })
+            }
+
+  recovery:
+    if: ${{ always() && needs.schema_guard.result == 'success' && needs.deployed_health.result == 'success' }}
+    needs:
+      - schema_guard
+      - deployed_health
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close recovered monitor issue
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const title = '[monitor] Heptabase blog health check failed'
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            })
+            const issue = issues.find(item => item.title === title)
+            if (!issue) {
+              return
+            }
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: `Recovered by monitor run: https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+            })
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              state: 'closed',
+            })
