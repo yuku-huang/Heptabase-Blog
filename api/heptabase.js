@@ -10,7 +10,7 @@ const DEFAULT_WHITEBOARD_UUID = '946f23a3-75ef-48e3-8e7b-35c2376f2559';
 const BASE_HEADERS = {
     'Accept': 'application/json, text/plain, */*',
     'Content-Type': 'application/json',
-    'heptabase-db-schema-version': CONFIG.heptabase_db_schema_version || '127'
+    'heptabase-db-schema-version': CONFIG.heptabase_db_schema_version || '133'
 };
 
 function corsHeaders(origin) {
