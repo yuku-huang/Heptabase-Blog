@@ -10,8 +10,7 @@ on:
       - main
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
   issues: write
 
 env:
@@ -38,31 +37,11 @@ jobs:
         id: guard
         run: node scripts/heptabase_schema_guard.mjs --apply
 
-      - name: Open or reuse schema update PR
+      - name: Warn on source schema drift
         if: steps.guard.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SCHEMA_VERSION: ${{ steps.guard.outputs.schema_version }}
         run: |
-          set -euo pipefail
-          branch="bot/heptabase-schema-${SCHEMA_VERSION}"
-          existing_pr="$(gh pr list --base main --head "${branch}" --state open --json number --jq '.[0].number')"
-          if [[ -n "${existing_pr}" ]]; then
-            echo "Schema PR #${existing_pr} is already open."
-            exit 0
-          fi
-
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git switch -c "${branch}"
-          git add src/config.js api/heptabase.js src/constantFunction.js scripts/heptabase_schema_guard.mjs
-          git commit -m "fix(blog): follow Heptabase schema ${SCHEMA_VERSION}"
-          git push origin "${branch}"
-          gh pr create \
-            --base main \
-            --head "${branch}" \
-            --title "fix(blog): follow Heptabase schema ${SCHEMA_VERSION}" \
-            --body "Automated schema guard update. The live Heptabase bundle and public API accepted schema ${SCHEMA_VERSION}; only schema header fallbacks were changed."
+          echo "Schema drift detected: live=${{ steps.guard.outputs.schema_version }}. The working copy was repaired for diagnosis; no remote write is attempted."
+          exit 1
 
   deployed_health:
     runs-on: ubuntu-latest
@@ -99,7 +78,7 @@ jobs:
               `Schema guard: ${context.payload.workflow_run ? 'see workflow log' : 'see job log'}`,
               `Workflow run: https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
               '',
-              'The guard only auto-updates schema header files and opens a PR. It does not modify article content or delete data.',
+              'The guard may repair the temporary CI working copy for diagnosis, but it never pushes code or edits article content/data automatically.',
             ].join('\n')
 
             const { data: issues } = await github.rest.issues.listForRepo({
