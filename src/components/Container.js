@@ -29,7 +29,7 @@ function Container(props) {
     let [thisPageId, setPageID] = useState('')
 
     // 当前路径信息
-    let path = window.location.pathname
+    let path = window.location.pathname.slice((process.env.PUBLIC_URL || String()).length)
 
     // 路径中包含的 post id，用以获取文章 md 信息
     let path_id
@@ -268,7 +268,7 @@ function Container(props) {
                     <time>{props['card']['card']['lastEditedTimeDiff']}</time>
                 </div>
                 <Tooltip placement="left" color='green' title='Link copied' trigger='click' arrowPointAtCenter={false} onOpenChange={handleTooltipOnOpenChange} open={TooltipsOpen}>
-                    <Button onClick={handleCopyBtnClick} size="small" className="copy-btn" data-clipboard-text={window.location.origin + '/post?note-id=' + props['card']['card']['id']} icon={<ShareAltOutlined />} />
+                    <Button onClick={handleCopyBtnClick} size="small" className="copy-btn" data-clipboard-text={window.location.origin + (process.env.PUBLIC_URL || String()) + '/post?note-id=' + props['card']['card']['id']} icon={<ShareAltOutlined />} />
                 </Tooltip>
             </div>
             {backLinksBox}

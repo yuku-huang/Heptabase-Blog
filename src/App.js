@@ -18,7 +18,7 @@ function App() {
     return (
         // <ScrollToTop>
         // <NextUIProvider>
-        <Router >
+        <Router basename={process.env.PUBLIC_URL || '/'} >
             <Routes >
                 <Route exact path="/" element={<Post title={CONFIG.title} />} />
                 <Route exact path="/chat" element={<Chat />} />

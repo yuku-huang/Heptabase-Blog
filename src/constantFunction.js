@@ -286,7 +286,7 @@ const fetchFromHeptabasePublicAPI = async () => {
     const isProduction = process.env.NODE_ENV === 'production';
     if (isProduction) {
         const base = typeof window !== 'undefined' ? window.location.origin : '';
-        const res = await fetch(`${base}/api/heptabase`);
+        const res = await fetch(`${base}${process.env.PUBLIC_URL || ''}/api/heptabase`);
         if (!res.ok) {
             throw new Error(`/api/heptabase failed: ${res.status}`);
         }

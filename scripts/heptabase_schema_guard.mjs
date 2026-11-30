@@ -133,12 +133,25 @@ async function resolveUpstreamSchema() {
     const mainBundle = await fetchText(mainUrl)
     if (!mainBundle.response.ok) throw new Error(`Heptabase main bundle returned ${mainBundle.response.status}`)
 
-    const chunkInfo = resolveSchemaChunk(mainBundle.body)
-    const chunkUrl = new URL(chunkInfo.chunkPath, mainUrl).href
-    const chunk = await fetchText(chunkUrl)
-    if (!chunk.response.ok) throw new Error(`Heptabase schema chunk returned ${chunk.response.status}`)
-
-    const schemaVersion = resolveSchemaVersion(chunk.body, chunkInfo.exportAlias)
+    let chunkUrl
+    let schemaVersion
+    try {
+        const chunkInfo = resolveSchemaChunk(mainBundle.body)
+        chunkUrl = new URL(chunkInfo.chunkPath, mainUrl).href
+        const chunk = await fetchText(chunkUrl)
+        if (!chunk.response.ok) throw new Error(`Heptabase schema chunk returned ${chunk.response.status}`)
+        schemaVersion = resolveSchemaVersion(chunk.body, chunkInfo.exportAlias)
+    } catch (legacyError) {
+        // New bundles inline the version in baseApi rather than importing a migration map.
+        const baseApi = mainBundle.body.match(/(?:from|import)[`"']([^`"']*baseApi[^`"']*\.js)[`"']/)?.[1]
+        if (!baseApi) throw legacyError
+        chunkUrl = new URL(baseApi, mainUrl).href
+        const chunk = await fetchText(chunkUrl)
+        if (!chunk.response.ok) throw new Error(`Heptabase baseApi returned ${chunk.response.status}`)
+        const versions = new Set([...chunk.body.matchAll(/["'`]Heptabase-Db-Schema-Version["'`]\s*:\s*["'`]?(\d+)/g)].map(m => Number(m[1])))
+        if (versions.size !== 1) throw new Error('Missing or ambiguous schema in baseApi')
+        schemaVersion = [...versions][0]
+    }
     const apiCheck = await fetchText(API_URL, {
         method: 'POST',
         headers: {

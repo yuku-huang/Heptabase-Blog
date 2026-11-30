@@ -1,0 +1,12 @@
+# File Map
+
+- `src/config.js`: public whiteboard, pages, title, legacy schema fallback.
+- `src/App.js`: React Router with optional deployment prefix.
+- `src/constantFunction.js`: card loading and rendering.
+- `api/heptabase.js`: existing Vercel proxy.
+- `scripts/heptabase_schema_guard.mjs`: live schema discovery and verification.
+- `scripts/selfhost_snapshot.mjs`: public article/image snapshot.
+- `scripts/selfhost_server.py`: allowlisted static files and snapshot serving.
+- `scripts/selfhost_setup.sh`: repeatable user-service installation.
+- `scripts/selfhost_refresh.sh`: scheduled candidate build and atomic promotion.
+- `scripts/test_selfhost_server.py`: route and source-isolation smoke test.

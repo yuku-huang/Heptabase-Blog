@@ -3,3 +3,13 @@ node_modules
 .run
 build
 .vscode
+
+# Private settings and self-hosted generated state.
+.env*
+!.env.example
+.vercel/
+temp/
+__pycache__/
+*.pyc
+.selfhost/
+*.log

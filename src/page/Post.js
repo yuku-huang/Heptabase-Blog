@@ -238,11 +238,11 @@ function Post(props) {
                 new_url_search += '&active-note-id=' + link_id
 
                 // 设置 URL
-                // window.history.pushState({}, '', window.location.origin + '/post' + new_url_search)
+                // window.history.pushState({}, '', window.location.origin + (process.env.PUBLIC_URL || String()) + '/post' + new_url_search)
                 navigate('/post' + new_url_search)
 
                 // 记录 URL
-                CURRENT_URL = window.location.origin + '/post' + new_url_search
+                CURRENT_URL = window.location.origin + (process.env.PUBLIC_URL || String()) + '/post' + new_url_search
 
                 // 删除 URL 中不存在的 Card
                 resetCardList()
@@ -263,7 +263,7 @@ function Post(props) {
             // 找到首页卡片的 ID
             let main_id = HOME_DATA['id']
             // 设置 URL
-            // window.location.replace(window.location.origin + '/post?note-id=' + main_id)
+            // window.location.replace(window.location.origin + (process.env.PUBLIC_URL || String()) + '/post?note-id=' + main_id)
             navigate('/post?note-id=' + main_id, { replace: true });
 
         }
@@ -413,7 +413,7 @@ function Post(props) {
                 continue
             } else {
                 console.log(notes);
-                let note_link = window.location.origin + '/post?note-id=' + notes[i].parentElement.getAttribute('note_id')
+                let note_link = window.location.origin + (process.env.PUBLIC_URL || String()) + '/post?note-id=' + notes[i].parentElement.getAttribute('note_id')
                 share_btn.setAttribute('data-clipboard-text', note_link)
                 notes[i].appendChild(share_btn)
             }
@@ -709,12 +709,12 @@ function Post(props) {
 
 
         // 设置 URL
-        // window.history.pushState({}, '', window.location.origin + '/post' + new_url_search)
+        // window.history.pushState({}, '', window.location.origin + (process.env.PUBLIC_URL || String()) + '/post' + new_url_search)
         const newURL = '/post' + new_url_search;
         navigate(newURL)
 
         // 记录 URL
-        CURRENT_URL = window.location.origin + '/post' + new_url_search
+        CURRENT_URL = window.location.origin + (process.env.PUBLIC_URL || String()) + '/post' + new_url_search
 
         // setState({
         //     location: window.location.href

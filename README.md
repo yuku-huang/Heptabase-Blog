@@ -1,5 +1,39 @@
 # 使用 Heptabase 管理数字花园
 
+## 自架網站與自動更新（2026-11）
+
+伺服器提供 `/blog/`（React）與 `/garden/`（Quartz），由 Tailscale Funnel
+公開。每小時更新公開白板、偵測 API schema、下載圖片並重新產生 Quartz。
+訪客讀取伺服器已驗證的快照；更新失敗保留上一版網站。Heptabase 本身仍是
+文章來源，圖片原始檔已刪除或外部來源拒絕下載時，需補上原圖。
+
+Linux 安裝：將本 repo 的乾淨來源放在 `$HOME/apps/heptabase-sites/source`，
+以 Node 22 以上（建議 24）執行：
+
+```bash
+chmod +x scripts/selfhost_setup.sh scripts/selfhost_refresh.sh
+./scripts/selfhost_setup.sh
+systemctl --user status heptabase-sites.service heptabase-sites-refresh.timer
+systemctl --user start heptabase-sites-refresh.service
+journalctl --user -u heptabase-sites-refresh.service -n 80
+```
+
+如已在本機用 `PUBLIC_URL=/blog npm run build` 建置，可將 build 內容放在
+`$HOME/apps/heptabase-sites/frontend/`，安裝器會重用該版本。更換前端來源時，
+須重新建置並更新 frontend；定時工作只更新文章、圖片與 Quartz，不自動拉取
+未審核的程式碼。Quartz 固定版本與伺服器資料流見 `ARCHITECTURE.md`。
+
+Funnel 路徑設定由部署操作另外完成，不能 reset 或覆蓋既有服務。
+健康資訊：`/blog/health.json`。更新失敗需看 systemd journal；健康頁時間是
+最後成功發布時間，不代表背景更新一定成功。版本偵測只能應付已知 API 形式，
+Heptabase 若改動整個 API 仍需修正程式。
+
+圖片以內容雜湊存放在伺服器，原圖連結更新時會重新檢查。已存圖片可在來源
+暫時失效時重用。伺服器的 releases 與 assets 不加入 Git，需定期檢查磁碟。
+
+目前程式驗證：`python scripts/test_selfhost_server.py`、
+`node scripts/heptabase_schema_guard.mjs`、`npm run build`。
+
 ## 是什么
 
 在 Heptabase 中编写笔记，自动同步到个人的数字花园中。
