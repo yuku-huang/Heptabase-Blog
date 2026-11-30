@@ -11,8 +11,9 @@ Linux 安裝：將本 repo 的乾淨來源放在 `$HOME/apps/heptabase-sites/sou
 以 Node 22 以上（建議 24）執行：
 
 ```bash
-chmod +x scripts/selfhost_setup.sh scripts/selfhost_refresh.sh
+chmod +x scripts/selfhost_setup.sh scripts/selfhost_refresh.sh scripts/selfhost_funnel.sh
 ./scripts/selfhost_setup.sh
+./scripts/selfhost_funnel.sh
 systemctl --user status heptabase-sites.service heptabase-sites-refresh.timer
 systemctl --user start heptabase-sites-refresh.service
 journalctl --user -u heptabase-sites-refresh.service -n 80
@@ -23,7 +24,7 @@ journalctl --user -u heptabase-sites-refresh.service -n 80
 須重新建置並更新 frontend；定時工作只更新文章、圖片與 Quartz，不自動拉取
 未審核的程式碼。Quartz 固定版本與伺服器資料流見 `ARCHITECTURE.md`。
 
-Funnel 路徑設定由部署操作另外完成，不能 reset 或覆蓋既有服務。
+Funnel 路徑設定用 `selfhost_funnel.sh` 另外完成，不能 reset 或覆蓋既有服務。
 健康資訊：`/blog/health.json`。更新失敗需看 systemd journal；健康頁時間是
 最後成功發布時間，不代表背景更新一定成功。版本偵測只能應付已知 API 形式，
 Heptabase 若改動整個 API 仍需修正程式。

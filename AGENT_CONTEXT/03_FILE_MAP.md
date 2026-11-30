@@ -8,5 +8,6 @@
 - `scripts/selfhost_snapshot.mjs`: public article/image snapshot.
 - `scripts/selfhost_server.py`: allowlisted static files and snapshot serving.
 - `scripts/selfhost_setup.sh`: repeatable user-service installation.
+- `scripts/selfhost_funnel.sh`: add the two public paths without resetting existing services.
 - `scripts/selfhost_refresh.sh`: scheduled candidate build and atomic promotion.
 - `scripts/test_selfhost_server.py`: route and source-isolation smoke test.

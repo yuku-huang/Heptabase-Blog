@@ -56,14 +56,15 @@ for (const card of cards) {
 }
 for (const url of mapping.keys()) {
     const previous = manifest[url]
+    const cachedExists = previous && await fs.stat(path.join(state, 'assets', previous.file)).catch(() => false)
     // An attachment file ID is immutable; replacing an image creates a new ID.
-    if (url.startsWith('hepta-file:') && previous && await fs.stat(path.join(state, 'assets', previous.file)).catch(() => false)) {
+    if (url.startsWith('hepta-file:') && cachedExists) {
         mapping.set(url, previous.file)
         report.reused++
         continue
     }
     const headers = {}
-    if (previous?.etag) headers['If-None-Match'] = previous.etag
+    if (cachedExists && previous.etag) headers['If-None-Match'] = previous.etag
     try {
         let downloadUrl = url
         if (url.startsWith('hepta-file:')) {
