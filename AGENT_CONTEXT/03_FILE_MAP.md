@@ -11,3 +11,4 @@
 - `scripts/selfhost_funnel.sh`: add the two public paths without resetting existing services.
 - `scripts/selfhost_refresh.sh`: scheduled candidate build and atomic promotion.
 - `scripts/test_selfhost_server.py`: route and source-isolation smoke test.
+- `scripts/selfhost_verify.py`: deployed article/assets/image hash verification over loopback HTTP.

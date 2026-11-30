@@ -16,3 +16,7 @@ for host, entry in config.get("Web", {}).items():
 tailscale funnel --bg --yes --https=443 --set-path=/blog http://127.0.0.1:18880/blog
 tailscale funnel --bg --yes --https=443 --set-path=/garden http://127.0.0.1:18880/garden
 tailscale funnel status
+host="$(tailscale status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')"
+curl --fail --silent --show-error --retry 2 --max-time 30 "https://$host/blog/health.json" | python3 -m json.tool
+curl --fail --silent --show-error --retry 2 --max-time 30 "https://$host/garden/" | grep -q '<html'
+echo "Verified https://$host/blog/ and https://$host/garden/"

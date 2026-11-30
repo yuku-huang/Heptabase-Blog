@@ -29,6 +29,15 @@ Funnel 路徑設定用 `selfhost_funnel.sh` 另外完成，不能 reset 或覆�
 最後成功發布時間，不代表背景更新一定成功。版本偵測只能應付已知 API 形式，
 Heptabase 若改動整個 API 仍需修正程式。
 
+2026-11-30 實機狀態：loopback 服務及小時更新已啟用，81 卡與 61 圖驗證成功，
+3 個源圖失效。Funnel 新路徑仍待管理員執行下列指令，**尚未公開**：
+
+```powershell
+ssh -t cycu-dorm "sudo bash /home/yuku/apps/heptabase-sites/source/scripts/selfhost_funnel.sh"
+```
+
+腳本會驗證預期的 ts.net `/blog/` 與 `/garden/` 回應，執行結果才是公開驗收依據。
+
 圖片以內容雜湊存放在伺服器，原圖連結更新時會重新檢查。已存圖片可在來源
 暫時失效時重用。伺服器的 releases 與 assets 不加入 Git，需定期檢查磁碟。
 

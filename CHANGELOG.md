@@ -1,5 +1,19 @@
 # Changelog
 
+### [2026-11-30 22:12] - 實機部署驗證與 Funnel 權限交接
+
+* **修改檔案**：`.gitattributes`, `scripts/selfhost_funnel.sh`, `scripts/selfhost_snapshot.mjs`, `scripts/selfhost_verify.py`, `README.md`, `AGENT_CONTEXT/`
+* **變更細節**：
+  * user systemd 服務與小時 timer 已安裝啟用；兩次快照及 Quartz 建置發布成功。
+  * 最新 schema 143、81 卡、61 張已驗證本地圖片；3 個源圖 404／400，保留清單。
+  * HTTP deep link、API、React 資產、Quartz 首頁與全部 61 圖 SHA-256 驗證通過；上游故障注入確認保留前版。
+  * 加入 429 重試、不可變附件快取及缺檔恢復；明定 Shell LF，處理 Windows Git archive 的 CRLF 相容性。
+  * Funnel 新路徑遭 Access denied；sudo 需要密碼，因此尚未公開。只提供兩個專用路徑的冪等腳本，不改全域 operator 或重設既有入口。
+  * 瀏覽器 helper 因舊 cwd 不存在無法啟動，視覺驗收仍待完成；HTTP 驗證不等同瀏覽器驗收。
+  * 不更新 Skill，專案規則與來源 hash 已寫入 AGENT_CONTEXT/04_RULES_AND_CONVENTIONS.md。
+* **下一步建議 (Next Steps)**：
+  * 執行 01_CURRENT_STATUS.md 的單一 sudo 指令，確認公開頁面並補上 3 個失效圖片來源。
+
 ### [2026-11-30 22:05] - 自架兩套部落格與文章、版本及圖片自動更新
 
 * **修改檔案**：`scripts/selfhost_*`, `scripts/test_selfhost_server.py`, `scripts/heptabase_schema_guard.mjs`, `src/App.js`, `src/constantFunction.js`, `src/components/Container.js`, `src/components/Nav.js`, `src/page/Post.js`, `.gitignore`, `README.md`, `ARCHITECTURE.md`, `START_HERE.md`, `AGENT_CONTEXT/`
