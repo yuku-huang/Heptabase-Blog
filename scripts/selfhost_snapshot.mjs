@@ -7,12 +7,17 @@ const [output, state] = process.argv.slice(2)
 if (!output || !state) throw new Error('Usage: node scripts/selfhost_snapshot.mjs OUTPUT STATE')
 const guard = JSON.parse(execFileSync(process.execPath, ['scripts/heptabase_schema_guard.mjs'], { encoding: 'utf8' }))
 const config = (await import('../src/config.js')).default
-async function api(route, body) {
+async function api(route, body, attempt = 0) {
     const res = await fetch(`https://api.heptabase.com/v1/${route}`, {
         method: 'POST', signal: AbortSignal.timeout(60000),
         headers: { 'Content-Type': 'application/json', 'heptabase-db-schema-version': String(guard.schemaVersion) },
         body: JSON.stringify({ ...body, permissionCheckMode: 'public' }),
     })
+    if ((res.status === 429 || res.status >= 500) && attempt < 3) {
+        await res.body?.cancel()
+        await new Promise(resolve => setTimeout(resolve, 3000 * 2 ** attempt))
+        return api(route, body, attempt + 1)
+    }
     if (!res.ok) throw new Error(`${route}: HTTP ${res.status}`)
     return res.json()
 }
@@ -51,11 +56,18 @@ for (const card of cards) {
 }
 for (const url of mapping.keys()) {
     const previous = manifest[url]
+    // An attachment file ID is immutable; replacing an image creates a new ID.
+    if (url.startsWith('hepta-file:') && previous && await fs.stat(path.join(state, 'assets', previous.file)).catch(() => false)) {
+        mapping.set(url, previous.file)
+        report.reused++
+        continue
+    }
     const headers = {}
     if (previous?.etag) headers['If-None-Match'] = previous.etag
     try {
         let downloadUrl = url
         if (url.startsWith('hepta-file:')) {
+            await new Promise(resolve => setTimeout(resolve, 2000))
             const result = await api('getDownloadUrlFromWhiteboard', { secret: config.whiteboard_id, fileId: url.slice(11), type: 'image' })
             if (!result.signedUrl) throw new Error('No public image download URL')
             downloadUrl = result.signedUrl
