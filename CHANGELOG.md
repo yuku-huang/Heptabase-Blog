@@ -1,6 +1,6 @@
 # Changelog
 
-### [2026-11-30 22:12] - 實機部署驗證與 Funnel 權限交接
+### [2026-11-30 22:11] - 實機部署驗證與 Funnel 權限交接
 
 * **修改檔案**：`.gitattributes`, `scripts/selfhost_funnel.sh`, `scripts/selfhost_snapshot.mjs`, `scripts/selfhost_verify.py`, `README.md`, `AGENT_CONTEXT/`
 * **變更細節**：
