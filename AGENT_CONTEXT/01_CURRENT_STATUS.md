@@ -1,5 +1,9 @@
 # Current Status
 
+2026-12-13 台北時間 21:33 自架雙站已更新，公開健康資訊與 API 可讀，服務回報成功、每小時 timer 啟用。版本 145、82 張卡、61 張本機圖通過驗證，3 個來源仍失效。版本化部署和回退見 README，前端預覽使用 Quartz 的 codex/garden-frontend 分支。GitHub 主分支與第三方代管未改。
+
+## 2026-11-30 歷史狀態
+
 2026-11-30：已實作兩模板自架及每小時文章／schema／圖片更新。
 Live schema guard 143 與 79 張卡片通過；React 子路徑建置及 Python 路由隔離測試通過。
 伺服器 `cycu-dorm` 已安裝 `/home/yuku/apps/heptabase-sites`，服務及每小時 timer

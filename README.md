@@ -1,13 +1,37 @@
 # 使用 Heptabase 管理数字花园
 
-## 自架網站與自動更新（2026-11）
+## 自架網站與自動更新（2026-12）
+
+前端交接請用 [Quartz 原始碼與預覽](https://github.com/yuku-huang/quartz_for_heptabase/tree/codex/garden-frontend)。這個庫負責 React 閱讀器及兩站的共用同步。兩邊都以已審核版本部署，不自動拉取分支。
+
+每次排程重新辨識 Heptabase 的公開 API 版本。支援主程式直接宣告、舊版匯入的 migration map 和 baseApi 數字常值。版本不明、互相矛盾或公開 API 拒絕時保留舊站，需要檢查上游格式。這是請求時選版，不會更新桌面應用程式，也不會替 GitHub 主分支改版。
+
+### 已有自架站的升級和回退
+
+在 Linux 使用原服務帳號及其 Node 22 或 24 環境。先將兩庫已審核的版本分別放到 `$BLOG_ROOT/versions/<name>/source` 和同層的 `quartz`，不要覆蓋既有工作目錄。Quartz 使用 `079cccdcb4bddf31fb125fe5735a97befd3e1bd8`，執行 npm ci，或僅於鎖檔及執行環境相同時複用已安裝的依賴。該版本目錄的 garden-base-url 只填原站的網域和 /garden，不含協定。保留原 frontend 編譯檔、公開白板設定、圖片快取和 systemd 服務。選好版本後在該目錄執行。
+
+```bash
+set -euo pipefail
+export BLOG_ROOT="$HOME/apps/heptabase-sites"
+bash source/scripts/selfhost_refresh.sh --check
+# Only after verifying the candidate and obtaining deployment approval
+bash source/scripts/selfhost_activate.sh activate
+systemctl --user start heptabase-sites-refresh.service
+python3 -B source/scripts/selfhost_verify.py
+systemctl --user list-timers heptabase-sites-refresh.timer
+cat "$BLOG_ROOT/refresh-status"
+```
+
+試建使用正式公開來源和圖片快取，只產生候選目錄。正式啟用會備份原排程入口與當前發布位置。需要回退時，從同一版本目錄執行 `bash source/scripts/selfhost_activate.sh rollback`，還原入口與上一版網站。若舊同步程式本來就故障，回退只能恢復先前狀態。每次保留的候選與發布檔需定期盤點空間。
+
+### 新安裝
 
 伺服器提供 `/blog/`（React）與 `/garden/`（Quartz），由 Tailscale Funnel
 公開。每小時更新公開白板、偵測 API schema、下載圖片並重新產生 Quartz。
 訪客讀取伺服器已驗證的快照；更新失敗保留上一版網站。Heptabase 本身仍是
 文章來源，圖片原始檔已刪除或外部來源拒絕下載時，需補上原圖。
 
-Linux 安裝：將本 repo 的乾淨來源放在 `$HOME/apps/heptabase-sites/source`，
+Linux 安裝前先設定 GARDEN_BASE_URL 為實際網域和 /garden，再將本 repo 的乾淨來源放在 `$HOME/apps/heptabase-sites/source`，
 以 Node 22 以上（建議 24）執行：
 
 ```bash
@@ -29,7 +53,7 @@ Funnel 路徑設定用 `selfhost_funnel.sh` 另外完成，不能 reset 或覆�
 最後成功發布時間，不代表背景更新一定成功。版本偵測只能應付已知 API 形式，
 Heptabase 若改動整個 API 仍需修正程式。
 
-2026-11-30 實機狀態：loopback 服務及小時更新已啟用，81 卡與 61 圖驗證成功，
+歷史紀錄（2026-11-30，已由 12 月 13 日驗證取代）：loopback 服務及小時更新已啟用，81 卡與 61 圖驗證成功，
 3 個源圖失效。Funnel 新路徑仍待管理員執行下列指令，**尚未公開**：
 
 ```powershell

@@ -10,6 +10,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { inlineSchema } from './schema_literal.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const APP_URL = process.env.HEPTABASE_APP_URL || 'https://app.heptabase.com/'
@@ -134,8 +135,8 @@ async function resolveUpstreamSchema() {
     if (!mainBundle.response.ok) throw new Error(`Heptabase main bundle returned ${mainBundle.response.status}`)
 
     let chunkUrl
-    let schemaVersion
-    try {
+    let schemaVersion = inlineSchema(mainBundle.body)
+    if (schemaVersion === null) try {
         const chunkInfo = resolveSchemaChunk(mainBundle.body)
         chunkUrl = new URL(chunkInfo.chunkPath, mainUrl).href
         const chunk = await fetchText(chunkUrl)
@@ -148,9 +149,8 @@ async function resolveUpstreamSchema() {
         chunkUrl = new URL(baseApi, mainUrl).href
         const chunk = await fetchText(chunkUrl)
         if (!chunk.response.ok) throw new Error(`Heptabase baseApi returned ${chunk.response.status}`)
-        const versions = new Set([...chunk.body.matchAll(/["'`]Heptabase-Db-Schema-Version["'`]\s*:\s*["'`]?(\d+)/g)].map(m => Number(m[1])))
-        if (versions.size !== 1) throw new Error('Missing or ambiguous schema in baseApi')
-        schemaVersion = [...versions][0]
+        schemaVersion = inlineSchema(chunk.body)
+        if (schemaVersion === null) throw new Error('Missing schema in baseApi')
     }
     const apiCheck = await fetchText(API_URL, {
         method: 'POST',

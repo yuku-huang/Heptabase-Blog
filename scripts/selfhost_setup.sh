@@ -8,17 +8,16 @@ test -f "$ROOT/source/package.json"
 mkdir -p "$ROOT/releases" "$HOME/.config/systemd/user"
 if ! test -d "$ROOT/quartz/.git"; then
     git clone --no-checkout https://github.com/yuku-huang/quartz_for_heptabase.git "$ROOT/quartz"
-    git -C "$ROOT/quartz" checkout --detach 79e41459e198747be66aab01f6c5ead075223efd
+    git -C "$ROOT/quartz" checkout --detach 079cccdcb4bddf31fb125fe5735a97befd3e1bd8
+fi
+test -f "$ROOT/quartz/scripts/snapshot.mjs" || { echo 'Existing checkout: use the versioned upgrade procedure.' >&2; exit 1; }
+if ! test -s "$ROOT/garden-base-url"; then
+    printf '%s\n' "${GARDEN_BASE_URL:?Set host/path for the existing garden}" > "$ROOT/garden-base-url"
 fi
 cd "$ROOT/source"
 if ! test -d "$ROOT/frontend"; then npm ci --legacy-peer-deps --no-audit --no-fund; fi
 cd "$ROOT/quartz"
 npm ci --no-audit --no-fund
-node - "$ROOT/quartz/quartz.config.ts" <<'JS'
-const fs = require('fs'); const file = process.argv[2];
-const content = fs.readFileSync(file, 'utf8');
-fs.writeFileSync(file, content.replace(/baseUrl: "[^"]+"/, 'baseUrl: "yuku-precision-tower-7910.tail3b8671.ts.net/garden"'));
-JS
 NODE_BIN="$(dirname "$(command -v node)")"
 cat > "$HOME/.config/systemd/user/heptabase-sites.service" <<EOF
 [Unit]

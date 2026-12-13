@@ -11,12 +11,22 @@ image nodes to content-hashed local assets. Conditional requests reuse unchanged
 images; failed downloads retain an existing cached image where available.
 No account credentials or private cards are exported.
 
-`selfhost_refresh.sh` builds a candidate release: React frontend, snapshot,
-status, and Quartz output. Quartz source is pinned at
-`79e41459e198747be66aab01f6c5ead075223efd` in a dedicated server checkout;
-its exporter reads the same snapshot via a checked runtime adapter. Local Quartz
-drafts and package changes are not used. Only after both index files exist does
-an atomic symlink switch publish the candidate. Failures leave `current` intact.
+`selfhost_refresh.sh` finds the paired source and Quartz directories from the
+resolved script path. A versioned pair is selected by the timer entrypoint.
+The cached React frontend and fresh public snapshot go into a unique release.
+Quartz at `079cccdcb4bddf31fb125fe5735a97befd3e1bd8` consumes that release's
+structure.json and snapshot.json via SELFHOST_SNAPSHOT and generates a fresh
+markdown directory. No runtime source edits or content-directory cleanup occur.
+The garden's host/path comes from the pair's garden-base-url file.
+
+The guard resolves the numeric schema from the current main bundle or older
+chunk formats and verifies it with the public API on every run. Unknown and
+conflicting values stop publication. The exporter validates membership, document
+shape and About. validate_release.py compares page IDs, rendered files, timestamp
+and image presence before an atomic switch. The last attempt stage and exit
+code stay outside the web root in refresh-status. Public health data includes
+hashed failure identifiers instead of original image URLs. No automatic Git
+pull or frontend redesign is part of content refresh.
 
 Python standard-library HTTP server binds 127.0.0.1:18880 and exposes only
 `/blog/`, `/garden/`, assets, snapshot and health report. Tailscale Funnel adds

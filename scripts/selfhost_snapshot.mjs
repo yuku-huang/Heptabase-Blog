@@ -31,7 +31,11 @@ for (let i = 0; i < ids.length; i += 50) {
     const result = await api('getObjectsMapV2', { objects: ids.slice(i, i + 50).map(objectId => ({ objectType: 'card', objectId })) })
     cards.push(...Object.values(result.objectsMap?.card || {}))
 }
-if (cards.length !== ids.length || !cards.some(c => c.id === config.pages.About)) throw new Error('Incomplete card response')
+const remaining = new Set(ids)
+if (cards.length !== ids.length || !cards.every(c => remaining.delete(c.id)) ||
+    !ids.includes(config.pages.About) ||
+    Object.keys(structure.accessibleObjectMap.cardInstance).length !== guard.cardInstanceCount)
+    throw new Error('Incomplete card response or board changed during sync')
 await fs.mkdir(output, { recursive: true })
 await fs.mkdir(path.join(state, 'assets'), { recursive: true })
 const manifestPath = path.join(state, 'images.json')
@@ -103,7 +107,8 @@ for (const url of mapping.keys()) {
         mapping.set(url, file)
         report.images++
     } catch (err) {
-        report.failed.push({ url, error: err.message })
+        // Never expose source addresses or signed download links in public health data.
+        report.failed.push({ source: createHash('sha256').update(url).digest('hex').slice(0, 12), cached: !!cachedExists })
         if (previous && await fs.stat(path.join(state, 'assets', previous.file)).catch(() => false)) {
             mapping.set(url, previous.file)
             report.reused++
@@ -130,4 +135,4 @@ await fs.writeFile(path.join(output, 'snapshot.json'), JSON.stringify({ code: 20
 await fs.writeFile(path.join(output, 'status.json'), JSON.stringify(report, null, 2))
 await fs.writeFile(`${manifestPath}.tmp`, JSON.stringify(manifest))
 await fs.rename(`${manifestPath}.tmp`, manifestPath)
-console.log(JSON.stringify(report, null, 2))
+console.log(JSON.stringify({ ...report, failed: report.failed.length }))

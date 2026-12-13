@@ -1,5 +1,9 @@
 # File Map
 
+- `scripts/schema_literal.mjs` and `scripts/schema_sync.test.mjs`: schema detection and simulated version transition.
+- `scripts/validate_release.py`: candidate integrity checks before switching releases.
+- `scripts/selfhost_activate.sh`: versioned timer entrypoint selection and rollback.
+
 - `src/config.js`: public whiteboard, pages, title, legacy schema fallback.
 - `src/App.js`: React Router with optional deployment prefix.
 - `src/constantFunction.js`: card loading and rendering.
